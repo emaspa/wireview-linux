@@ -10,7 +10,7 @@
 # USB serial access and launcher entries working. The AUR package installs from
 # this tarball.
 #
-# Requires: dotnet (8.0 SDK) on PATH, docker for packaging/build-mini.sh.
+# Requires: dotnet (10.0 SDK) on PATH, docker for packaging/build-mini.sh.
 # Usage:    packaging/build-tarball.sh [version] [output-dir]
 # Env:      MINI_DIR=<dir>   reuse a packaging/build-mini.sh output instead of
 #                            building WireView Mini again
