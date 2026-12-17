@@ -59,7 +59,7 @@ modules:
     sources:
       - type: archive
         url: https://github.com/emaspa/wireview-linux/releases/download/v1.6.0.0/wireview-linux-1.6.0.0-linux-x64.tar.gz
-        sha256: 4dafc335d6cbca9d4d8805721fcabb217fe0711361ded5a5b96d18a47314f976
+        sha256: 9c7edfe8de20deaa4d5d46f67b6a38c7bcdfb5121ee8bfe3f579cf48e1aab6bf
         # strips the top-level wireview-linux-<ver>-linux-x64/ directory
         strip-components: 1
       - type: file

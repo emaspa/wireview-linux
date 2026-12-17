@@ -19,7 +19,7 @@ pkgbase = wireview-linux-bin
 	source = wireview-linux-bin-1.6.0.0-1.tar.gz::https://github.com/emaspa/wireview-linux/releases/download/v1.6.0.0/wireview-linux-1.6.0.0-linux-x64.tar.gz
 	source = wireview-linux.desktop
 	source = wireview-linux.png
-	sha256sums = 4dafc335d6cbca9d4d8805721fcabb217fe0711361ded5a5b96d18a47314f976
+	sha256sums = 9c7edfe8de20deaa4d5d46f67b6a38c7bcdfb5121ee8bfe3f579cf48e1aab6bf
 	sha256sums = 57c8565769d8ef620411bb40b2e59e82272eecd71802d5e8fd3f995591df6008
 	sha256sums = 5bdcde4399af5bd57824af8dcacdd05c6421eddbb18993210ddab805ef1aaff3
 
