@@ -10,7 +10,7 @@
 %{!?_udevrulesdir: %global _udevrulesdir %{_prefix}/lib/udev/rules.d}
 
 Name:           wireview-linux
-Version:        1.5.0.0
+Version:        1.6.0.0
 Release:        1%{?dist}
 Summary:        Unofficial Linux GUI for the Thermal Grizzly WireView Pro II
 
@@ -29,8 +29,8 @@ Requires:       fontconfig
 Requires:       freetype
 Requires:       libX11
 # Optional: hwmon kernel module + daemon for system-wide sensor integration.
-# 1.9.0 drives several WireViews, each its own hwmon device.
-Recommends:     wireview-hwmon >= 1.9.0
+# 2.0.1 drives the WireView II family (and several WireViews, since 1.9.0).
+Recommends:     wireview-hwmon >= 2.0.1
 # Optional: in-app firmware flashing (DFU download to the STM32 bootloader).
 Recommends:     dfu-util
 
@@ -99,6 +99,17 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 update-desktop-database &>/dev/null || :
 
 %changelog
+* Thu Dec 17 2026 Emanuele Sparvoli <sparvoli@gmail.com> - 1.6.0.0-1
+- The WireView II and the WireView II Phanteks Edition are supported, over
+  direct serial and through wireview-hwmon 2.0.1. They have their own sensor
+  readings and settings, and the Device page shows only the settings they have:
+  no screen, display, theme or fan settings.
+- The Phanteks Edition has no fan, so the app, WireView Mini and the LAN
+  readings show no fan duty for it.
+- Reading the device log is not supported on the WireView II family; the Logging
+  page says so.
+- Recommends wireview-hwmon 2.0.1 or later.
+
 * Mon Nov 23 2026 Emanuele Sparvoli <sparvoli@gmail.com> - 1.5.0.0-1
 - Several WireViews on one PC. Each one is its own device in the app and in
   WireView Mini, with its own readings, history, fault alerts and shutdown on

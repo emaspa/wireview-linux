@@ -58,7 +58,7 @@ modules:
       - for s in 16 32 48 64 96 128; do install -Dm644 "icons/hicolor/${s}x${s}/apps/wireview-linux.png" "/app/share/icons/hicolor/${s}x${s}/apps/io.github.emaspa.WireViewLinux.png"; done
     sources:
       - type: archive
-        url: https://github.com/emaspa/wireview-linux/releases/download/v1.5.0.0/wireview-linux-1.5.0.0-linux-x64.tar.gz
+        url: https://github.com/emaspa/wireview-linux/releases/download/v1.6.0.0/wireview-linux-1.6.0.0-linux-x64.tar.gz
         sha256: 4dafc335d6cbca9d4d8805721fcabb217fe0711361ded5a5b96d18a47314f976
         # strips the top-level wireview-linux-<ver>-linux-x64/ directory
         strip-components: 1

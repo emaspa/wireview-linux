@@ -43,6 +43,11 @@
   </screenshots>
 
   <releases>
+    <release version="1.6.0.0" date="2026-12-17">
+      <description>
+        <p>The WireView II and the WireView II Phanteks Edition are supported. The Device page shows only the settings they have, and the Phanteks Edition, which has no fan, shows no fan duty.</p>
+      </description>
+    </release>
     <release version="1.5.0.0" date="2026-11-23">
       <description>
         <p>Several WireViews on one PC: each one is its own device, with its own readings, alerts, nickname and firmware update, and the app remembers the one selected. The tray can show a power icon per device. A theme applied in WireView Mini is stored on the device, so it survives a reset.</p>

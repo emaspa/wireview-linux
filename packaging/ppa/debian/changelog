@@ -1,3 +1,17 @@
+wireview-linux (1.6.0.0~resolute1) resolute; urgency=medium
+
+  * The WireView II and the WireView II Phanteks Edition are supported, over
+    direct serial and through wireview-hwmon 2.0.1. They have their own sensor
+    readings and settings, and the Device page shows only the settings they
+    have: no screen, display, theme or fan settings.
+  * The Phanteks Edition has no fan, so the app, WireView Mini and the LAN
+    readings show no fan duty for it.
+  * Reading the device log is not supported on the WireView II family; the
+    Logging page says so.
+  * Recommends wireview-hwmon 2.0.1 or later.
+
+ -- Emanuele Sparvoli <sparvoli@gmail.com>  Thu, 17 Dec 2026 07:11:23 +0000
+
 wireview-linux (1.5.0.0~resolute1) resolute; urgency=medium
 
   * Several WireViews on one PC. Each one is its own device in the app and in
