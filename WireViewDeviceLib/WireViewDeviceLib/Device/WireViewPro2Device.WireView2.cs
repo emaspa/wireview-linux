@@ -134,7 +134,7 @@ namespace WireView2.Device
 
         /// <summary>A WireView II frame as the app shows it: two onboard
         /// temperatures, the reserved two absent (-100, as upstream), the duty the
-        /// device reports. Upstream's own client leaves the duty at 0.</summary>
+        /// device reports, and no duty at all for the fanless Phanteks Edition.</summary>
         private DeviceData MapSensorStructWireView2(SensorStructWireView2 ss)
         {
             var dd = new DeviceData
@@ -149,7 +149,7 @@ namespace WireView2.Device
                 PsuCapabilityW = PsuCapabilityWatts(ss.HpwrCapability),
                 FaultStatus = ss.FaultStatus,
                 FaultLog = ss.FaultLog,
-                FanDuty = ss.FanDuty,
+                FanDuty = WireViewEditions.HasFan(Edition) ? ss.FanDuty : null,
             };
             for (int i = 0; i < 6; i++)
             {
@@ -170,12 +170,12 @@ namespace WireView2.Device
 
         /// <summary>Decodes a raw sensor frame of either family; null when the frame
         /// fails the sanity check (see <see cref="ReadSensorValues"/>). For tests.</summary>
-        internal static DeviceData? DecodeFrameForTest(bool wireView2, byte[] frame)
+        internal static DeviceData? DecodeFrameForTest(byte productId, byte[] frame)
         {
             var d = new WireViewPro2Device("test");
-            if (wireView2)
-                d.ProductId = WireViewEditions.WireView2PhanteksProductId;
+            d.ProductId = productId;
             d.VendorId = WireViewEditions.ThermalGrizzlyVendorId;
+            bool wireView2 = WireViewEditions.IsWireView2Family(d.Edition);
             if (FrameLooksCorrupt(frame)) return null;
             return wireView2
                 ? d.MapSensorStructWireView2(BytesToStruct<SensorStructWireView2>(frame))

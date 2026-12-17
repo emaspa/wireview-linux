@@ -66,6 +66,11 @@ namespace WireView2.Device
         public static bool IsWireView2Family(WireViewEdition edition) =>
             edition is WireViewEdition.WireView2 or WireViewEdition.WireView2Phanteks;
 
+        /// <summary>False for the WireView II Phanteks Edition, which is passively
+        /// cooled: no fan duty is shown for it anywhere. The plain WireView II
+        /// keeps the duty it reports.</summary>
+        public static bool HasFan(WireViewEdition edition) => edition != WireViewEdition.WireView2Phanteks;
+
         /// <summary>The welcome string a device of this edition answers RTS with.</summary>
         public static string WelcomeMessageOf(WireViewEdition edition) =>
             IsWireView2Family(edition) ? WireView2WelcomeMessage : Pro2WelcomeMessage;

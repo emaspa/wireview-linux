@@ -265,7 +265,7 @@ h3.card-head .card-toggle { text-transform: uppercase; letter-spacing: .6px; col
         <div class="p"><small>Total power</small><b id="pw">-</b></div>
         <div class="c"><small>Total current</small><b id="cur">-</b></div>
         <div class="v"><small>Voltage (average)</small><b id="volt">-</b></div>
-        <div class="f"><small>Fan duty</small><b id="fan">-</b></div>
+        <div class="f" id="fanBox"><small>Fan duty</small><b id="fan">-</b></div>
       </div>
       <div class="cols">
         <div>
@@ -889,7 +889,10 @@ const WVPixels = (function () {
         $("pw").textContent = fmt(r.sumPowerW, 1) + " W";
         $("cur").textContent = fmt(r.sumCurrentA, 2) + " A";
         $("volt").textContent = live.length ? fmt(live.reduce((a, b) => a + b, 0) / live.length, 2) + " V" : "-";
-        $("fan").textContent = fmt(r.fan, 0) + " %";
+        // No "fan" for a device without one (the WireView II Phanteks Edition).
+        const hasFan = typeof r.fan === "number";
+        $("fanBox").classList.toggle("hidden", !hasFan);
+        $("fan").textContent = hasFan ? fmt(r.fan, 0) + " %" : "-";
         const rows = [];
         for (let i = 0; i < 6; i++) {
           rows.push(el("tr", {}, el("td", { text: "Pin " + (i + 1) }), el("td", { text: fmt(volts[i], 2) + " V" }),
@@ -922,7 +925,7 @@ const WVPixels = (function () {
         el("div", { text: r ? fmt(r.sumPowerW, 1) + " W" : "-" }),
         el("div", { text: r ? fmt(r.sumCurrentA, 2) + " A" : "-" }),
         el("div", { text: temps.length ? "max " + Math.max(...temps).toFixed(1) + " °C" : "-" }),
-        el("div", { text: r ? fmt(r.fan, 0) + " % fan" : "-" }),
+        el("div", { text: r && typeof r.fan === "number" ? fmt(r.fan, 0) + " % fan" : "" }),
         el("div", { class: h.faultText ? "bad" : "muted", text: !h.online ? "offline" : (h.faultText || "no fault") }));
     }));
 

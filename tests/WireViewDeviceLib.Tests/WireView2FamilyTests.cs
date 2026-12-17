@@ -79,17 +79,21 @@ public class WireView2FamilyTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Frame_DecodesBothFamilies(bool wv2)
+    [InlineData(0x05)]
+    [InlineData(0x06)]
+    [InlineData(0x07)]
+    [InlineData(0x08)]
+    public void Frame_DecodesBothFamilies(byte product)
     {
-        var d = WireViewPro2Device.DecodeFrameForTest(wv2, Frame(wv2));
+        bool wv2 = product >= 0x07;
+        var d = WireViewPro2Device.DecodeFrameForTest(product, Frame(wv2));
         Assert.NotNull(d);
         Assert.Equal(28.7, d!.OnboardTempInC, 3);
         Assert.Equal(30.0, d.OnboardTempOutC, 3);
         Assert.Equal(wv2 ? -100.0 : 25.1, d.ExternalTemp1C, 3);
         Assert.Equal(wv2 ? -100.0 : 26.2, d.ExternalTemp2C, 3);
-        Assert.Equal(40, d.FanDuty);
+        // The Phanteks Edition has no fan: no duty, whatever the frame carries.
+        Assert.Equal(product == 0x08 ? null : 40, d.FanDuty);
         Assert.Equal(450, d.PsuCapabilityW);
         Assert.Equal(0x0008, d.FaultStatus);
         Assert.Equal(0x0018, d.FaultLog);
@@ -104,18 +108,19 @@ public class WireView2FamilyTests
     public void Frame_WireView2ReadAsProIIIsWrong()
     {
         // The tachometer lands on pin 1's voltage: the layouts must not be mixed.
-        var d = WireViewPro2Device.DecodeFrameForTest(false, Frame(true)[..100]);
+        var d = WireViewPro2Device.DecodeFrameForTest(0x05, Frame(true)[..100]);
         Assert.NotNull(d);
         Assert.Equal(2.0, d!.PinVoltage[0], 6);
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Frame_CorruptIsDiscarded(bool wv2)
+    [InlineData(0x05)]
+    [InlineData(0x08)]
+    public void Frame_CorruptIsDiscarded(byte product)
     {
-        Assert.Null(WireViewPro2Device.DecodeFrameForTest(wv2, Frame(wv2, fanDuty: 105)));
-        Assert.Null(WireViewPro2Device.DecodeFrameForTest(wv2, Frame(wv2, pad1: 122)));
+        bool wv2 = product >= 0x07;
+        Assert.Null(WireViewPro2Device.DecodeFrameForTest(product, Frame(wv2, fanDuty: 105)));
+        Assert.Null(WireViewPro2Device.DecodeFrameForTest(product, Frame(wv2, pad1: 122)));
     }
 
     // ---- config layouts ----

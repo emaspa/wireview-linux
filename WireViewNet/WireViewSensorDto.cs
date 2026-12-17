@@ -31,7 +31,11 @@ namespace WireView2.Net
         public int PsuCapW { get; set; }
         public int FaultStatus { get; set; }
         public int FaultLog { get; set; }
-        public int Fan { get; set; }   // live fan duty %
+        /// <summary>Live fan duty in percent. Omitted for a device without a fan
+        /// (the WireView II Phanteks Edition), as wireviewd's /sensors does; a
+        /// reader takes an absent fan as "no fan".</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? Fan { get; set; }
 
         /// <summary>Energy in joules since wireviewd started (hwmon energy1_input);
         /// the daemon's own /sensors carries it too. Omitted when unknown (direct
@@ -65,7 +69,7 @@ namespace WireView2.Net
             PsuCapW = d.PsuCapabilityW,
             FaultStatus = d.FaultStatus,
             FaultLog = d.FaultLog,
-            Fan = d.FanDuty,
+            Fan = WireViewEditions.HasFan(dev.Edition) ? d.FanDuty : null,
             EnergyJ = d.EnergyJ is { } e && double.IsFinite(e) ? e : null,
             SumCurrentA = Finite(d.SumCurrentA, 0.0),
             SumPowerW = Finite(d.SumPowerW, 0.0),
@@ -78,6 +82,10 @@ namespace WireView2.Net
         // JSON has no NaN or infinity (System.Text.Json refuses to write them);
         // hwmon reports an absent probe as NaN.
         private static double Finite(double value, double absent) => double.IsFinite(value) ? value : absent;
+
+        private bool HasFan() =>
+            !WireViewEditions.TryParseHardwareRevision(HwRev, out byte v, out byte p)
+            || WireViewEditions.HasFan(WireViewEditions.FromIds(v, p));
 
         /// <summary>Reconstruct a <see cref="DeviceData"/> from this DTO (used by NetworkDevice in Phase 3).</summary>
         public DeviceData ToDeviceData() => new()
@@ -95,7 +103,8 @@ namespace WireView2.Net
             PsuCapabilityW = PsuCapW,
             FaultStatus = (ushort)FaultStatus,
             FaultLog = (ushort)FaultLog,
-            FanDuty = Fan,
+            // An older publisher sends 0 for a fanless device: its edition decides.
+            FanDuty = HasFan() ? Fan : null,
             EnergyJ = EnergyJ,
         };
     }

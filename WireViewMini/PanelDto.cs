@@ -182,12 +182,13 @@ internal sealed record PanelThemeFile(
 /// six arrays (pins 1 to 6). <paramref name="Temp"/>: four (onboard in, onboard
 /// out, external 1, external 2), null where a sensor reads nothing.
 /// <paramref name="Energy"/>: joules (wireviewd's counter), null when the device
-/// has none. <paramref name="Step"/>: every Step-th sample, raised so that at most
+/// has none. <paramref name="Fan"/>: percent, null for a device without a fan.
+/// <paramref name="Step"/>: every Step-th sample, raised so that at most
 /// <paramref name="MaxPoints"/> come back; ask again with the same step for
 /// samples that line up. <paramref name="Enabled"/>: false with HistoryMinutes 0.</summary>
 internal sealed record PanelHistory(
     bool Enabled, int Minutes, int Capacity, int Buffered, int Step, int MaxPoints, int Count,
-    long[] T, float?[][] V, float?[][] I, float?[][] Temp, int[] Fan, int[] Fault, double?[]? Energy);
+    long[] T, float?[][] V, float?[][] I, float?[][] Temp, int?[] Fan, int[] Fault, double?[]? Energy);
 
 /// <summary>A device log read's state: in /api/status while one runs (null
 /// otherwise), and in the device log answers.</summary>

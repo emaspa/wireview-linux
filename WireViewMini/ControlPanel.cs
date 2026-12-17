@@ -1114,13 +1114,13 @@ internal sealed class ControlPanel
         var i = Columns(6, count, (k, p) => slice.Amps[k * 6 + p]);
         var temp = Columns(4, count, (k, p) => TempOrNull(slice.Temps[k * 4 + p]));
         var t = new long[count];
-        var fan = new int[count];
+        var fan = new int?[count];
         var fault = new int[count];
         bool energy = false;
         for (int k = 0; k < count; k++)
         {
             t[k] = slice.UnixMs(k);
-            fan[k] = slice.Fan[k];
+            fan[k] = slice.Fan[k] == HistoryBuffer.NoFan ? null : slice.Fan[k];
             fault[k] = slice.Fault[k];
             energy |= !double.IsNaN(slice.EnergyJ[k]);
         }

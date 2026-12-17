@@ -30,7 +30,7 @@ internal sealed record HistorySlice(
             OnboardTempOutC = Temps[i * 4 + 1],
             ExternalTemp1C = Temps[i * 4 + 2],
             ExternalTemp2C = Temps[i * 4 + 3],
-            FanDuty = Fan[i],
+            FanDuty = Fan[i] == HistoryBuffer.NoFan ? null : Fan[i],
             FaultStatus = Fault[i],
             EnergyJ = double.IsNaN(EnergyJ[i]) ? null : EnergyJ[i],
         };
@@ -65,6 +65,9 @@ internal sealed class HistoryBuffer
     private long _lastTicks = long.MinValue;
     private long[] _time = [];
     private float[] _volts = [], _amps = [], _temps = [];
+    /// <summary>The fan duty slot's value for a device without a fan.</summary>
+    public const byte NoFan = 255;
+
     private byte[] _fan = [];
     private ushort[] _fault = [];
     private double[] _energy = [];
@@ -156,7 +159,7 @@ internal sealed class HistoryBuffer
         _temps[slot * 4 + 1] = (float)d.OnboardTempOutC;
         _temps[slot * 4 + 2] = (float)d.ExternalTemp1C;
         _temps[slot * 4 + 3] = (float)d.ExternalTemp2C;
-        _fan[slot] = (byte)Math.Clamp(d.FanDuty, 0, 255);
+        _fan[slot] = d.FanDuty is { } duty ? (byte)Math.Clamp(duty, 0, NoFan - 1) : NoFan;
         _fault[slot] = d.FaultStatus;
         _energy[slot] = d.EnergyJ ?? double.NaN;
         // The device hands out a new string with every reading: keep one per value.

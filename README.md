@@ -15,7 +15,7 @@ The app follows the connected device's look ([Noctua Edition](docs/screenshot-ap
 | `EF07` | WireView II |
 | `EF08` | [WireView II Phanteks Edition](https://www.thermal-grizzly.com/en/wireview-ii-phanteks-edition/s-tg-wv-2-ph) |
 
-The WireView II and its Phanteks Edition have no screen, no fan settings and no device log here, as in Thermal Grizzly's own client: the Device page shows their name, fault alarms (buzzer, soft and hard power off), thresholds and averaging. No WireView II unit was available for testing; the support follows Thermal Grizzly's WireView software 1.0.8. Over hwmon they need wireview-hwmon 2.0.0 or later. There is no WireView II firmware image in this app, and the bundled Pro II image is never offered to these devices.
+The WireView II and its Phanteks Edition have no screen, no fan settings and no device log here, as in Thermal Grizzly's own client: the Device page shows their name, fault alarms (buzzer, soft and hard power off), thresholds and averaging. The Phanteks Edition has no fan, so WireView Mini and the LAN readings show no fan duty for it; the plain WireView II shows the duty it reports. No WireView II unit was available for testing; the support follows Thermal Grizzly's WireView software 1.0.8. Over hwmon they need wireview-hwmon 2.0.0 or later. There is no WireView II firmware image in this app, and the bundled Pro II image is never offered to these devices.
 
 ## Features
 

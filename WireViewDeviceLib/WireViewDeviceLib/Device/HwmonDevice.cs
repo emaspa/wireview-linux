@@ -643,12 +643,7 @@ namespace WireView2.Device
                     };
                 }
 
-                // Fan duty: pwm1 (0-255) on current modules, else the deprecated
-                // fan1_input (percent).
-                if (TryReadIntFile("pwm1", out int pwm))
-                    dd.FanDuty = (int)Math.Round(Math.Clamp(pwm, 0, 255) * 100 / 255.0, MidpointRounding.AwayFromZero);
-                else if (TryReadIntFile("fan1_input", out int fanPercent))
-                    dd.FanDuty = fanPercent;
+                dd.FanDuty = ReadFanDuty(_hwmonPath, Edition);
 
                 // Energy in microjoules since the daemon started; absent on older
                 // modules and ENODATA until the device sends v3 frames.
@@ -685,6 +680,28 @@ namespace WireView2.Device
             if (!File.Exists(path)) return 0;
             string text = File.ReadAllText(path).Trim();
             return int.TryParse(text, out int val) ? val : 0;
+        }
+
+        /// <summary>Fan duty in percent from a hwmon directory: pwm1 (0-255) on
+        /// current modules, else the deprecated fan1_input (percent). Null when
+        /// neither reads (wireviewd 2.0.0 leaves pwm1 without data, ENODATA, for a
+        /// device without a fan) or the edition has no fan.</summary>
+        internal static int? ReadFanDuty(string hwmonPath, WireViewEdition edition)
+        {
+            if (!WireViewEditions.HasFan(edition)) return null;
+            if (TryReadInt(Path.Combine(hwmonPath, "pwm1"), out int pwm))
+                return (int)Math.Round(Math.Clamp(pwm, 0, 255) * 100 / 255.0, MidpointRounding.AwayFromZero);
+            if (TryReadInt(Path.Combine(hwmonPath, "fan1_input"), out int fanPercent))
+                return fanPercent;
+            return null;
+        }
+
+        private static bool TryReadInt(string path, out int value)
+        {
+            value = 0;
+            if (!File.Exists(path)) return false;
+            try { return int.TryParse(File.ReadAllText(path).Trim(), out value); }
+            catch { return false; } // ENODATA and other read errors
         }
 
         private bool TryReadIntFile(string fileName, out int value)

@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\WireViewDeviceLib\WireViewDeviceLib\WireViewDeviceLib.csproj" />
+    <ProjectReference Include="..\..\WireViewNet\WireViewNet.csproj" />
   </ItemGroup>
 
 </Project>

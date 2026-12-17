@@ -45,7 +45,9 @@
         public ushort FaultStatus { get; set; }
         public ushort FaultLog { get; set; }
 
-        public int FanDuty { get; set; }   // live fan duty %
+        /// <summary>Live fan duty in percent; null when the device has no fan (the
+        /// WireView II Phanteks Edition) or its duty cannot be read.</summary>
+        public int? FanDuty { get; set; }
 
         /// <summary>Energy through the connector in joules, counted by wireviewd
         /// since it started (hwmon energy1_input). Null when the source has no
