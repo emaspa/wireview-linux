@@ -10,7 +10,7 @@ namespace WireView2.Device
     public partial class WireViewPro2Device : IWireViewDevice, IDisposable
     {
         /// <summary>Welcome string of the Pro II and its Noctua Edition (identical).</summary>
-        public const string WelcomeMessage = "Thermal Grizzly WireView Pro II";
+        public const string WelcomeMessage = WireViewEditions.Pro2WelcomeMessage;
         /// <summary>Common prefix of every WireView welcome string (upstream's
         /// WireViewBasicDevice probe). WireView II sends "Thermal Grizzly WireView II".</summary>
         private const string WelcomePrefix = "Thermal Grizzly WireView";
@@ -43,10 +43,17 @@ namespace WireView2.Device
         public byte ProductId { get; private set; }
         public WireViewEdition Edition => WireViewEditions.FromIds(VendorId, ProductId);
 
+        /// <summary>A WireView II or its Phanteks Edition: its own sensor frame and
+        /// config, no screen (see WireViewPro2Device.WireView2.cs).</summary>
+        public bool IsWireView2Family => WireViewEditions.IsWireView2Family(Edition);
+
+        /// <summary>Layout key of this device's config (see <see cref="WireView2ConfigLayout"/>).</summary>
+        public int ConfigLayout => ConfigLayoutOf(Edition, ConfigVersion);
+
         /// <summary>Set when the last <see cref="Connect"/> found a WireView whose
-        /// product this class does not speak (WireView II / Phanteks Edition, products
-        /// 7 and 8, or anything newer). The device manager stops re-probing that port
-        /// until it disappears.</summary>
+        /// product this class does not speak (anything after the WireView II
+        /// Phanteks Edition, product 8). The device manager stops re-probing that
+        /// port until it disappears.</summary>
         public (byte VendorId, byte ProductId)? RejectedProduct { get; private set; }
         public string FirmwareVersion { get; private set; } = string.Empty;
         public string UniqueId { get; private set; } = string.Empty;
@@ -98,8 +105,10 @@ namespace WireView2.Device
                 return;
             }
 
-            // Products 5 and 6 share the Pro II welcome string, protocol and config.
-            if (vd != null && welcome == WelcomeMessage)
+            // Products 5 and 6 share the Pro II welcome string, protocol and config;
+            // 7 and 8 send the WireView II's.
+            if (vd != null && welcome == WireViewEditions.WelcomeMessageOf(
+                    WireViewEditions.FromIds(vd.Value.VendorId, vd.Value.ProductId)))
             {
                 VendorId = vd.Value.VendorId;
                 ProductId = vd.Value.ProductId;
@@ -116,7 +125,7 @@ namespace WireView2.Device
 
                 UniqueId = ReadUid() ?? string.Empty;
 
-                // Enable display updates just in case
+                // Enable display updates just in case (no-op on the WireView II).
                 ScreenCmd(SCREEN_CMD.SCREEN_RESUME_UPDATES);
 
                 Connected = true;
@@ -191,6 +200,8 @@ namespace WireView2.Device
         public DeviceConfigStructV3? ReadConfig()
         {
             if (!Connected || _port == null) return null;
+            if (IsWireView2Family)
+                return ReadConfigRaw() is { } raw ? DeserializeConfig(ConfigLayout, raw) : null;
 
             int size;
             if (ConfigVersion == 0)
@@ -219,8 +230,9 @@ namespace WireView2.Device
         /// (<see cref="ConfigVersion"/>), including bytes this app does not model.</summary>
         public byte[]? ReadConfigRaw()
         {
-            if (!Connected || _port == null || ConfigVersion is < 0 or > 2) return null;
-            return SendCmd(UsbCmd.CMD_READ_CONFIG, ConfigSizeForVersion(ConfigVersion));
+            if (!Connected || _port == null) return null;
+            if (IsWireView2Family ? ConfigLayout != WireView2ConfigLayout : ConfigVersion is < 0 or > 2) return null;
+            return SendCmd(UsbCmd.CMD_READ_CONFIG, ConfigSizeForVersion(ConfigLayout));
         }
 
         /// <summary>Applies an edited config to the raw bytes it was decoded from,
@@ -231,6 +243,7 @@ namespace WireView2.Device
         /// unknown value with an enum default.</summary>
         public static byte[] MergeConfigChanges(int configVersion, byte[] deviceBytes, DeviceConfigStructV3 edited)
         {
+            configVersion = ConfigLayoutOf(configVersion, deviceBytes.Length);
             int size = ConfigSizeForVersion(configVersion);
             var basis = deviceBytes.Length >= size ? deviceBytes : deviceBytes.Concat(new byte[size - deviceBytes.Length]).ToArray();
             var original = DeserializeConfig(configVersion, basis);
@@ -243,17 +256,35 @@ namespace WireView2.Device
             return result;
         }
 
-        /// <summary>Raw config byte length for a device config version (0=V1, 1=V2, 2=V3).</summary>
+        /// <summary>Raw config byte length for a config layout (0=V1, 1=V2, 2=V3,
+        /// <see cref="WireView2ConfigLayout"/> = the WireView II's).</summary>
         public static int ConfigSizeForVersion(int configVersion) => configVersion switch
         {
+            WireView2ConfigLayout => WireView2ConfigSize,
             0 => Marshal.SizeOf<DeviceConfigStructV1>(),
             1 => Marshal.SizeOf<DeviceConfigStructV2>(),
             _ => Marshal.SizeOf<DeviceConfigStructV3>(),
         };
 
-        /// <summary>Decode raw config bytes (in the device's version layout) to a V3 struct.</summary>
-        public static DeviceConfigStructV3 DeserializeConfig(int configVersion, byte[] bytes) => configVersion switch
+        /// <summary>Decode raw config bytes (in the device's version layout) to a V3
+        /// struct. A version 0 config of the WireView II's size is decoded as one;
+        /// bytes shorter than the layout are read as if zero-padded.</summary>
+        public static DeviceConfigStructV3 DeserializeConfig(int configVersion, byte[] bytes)
         {
+            configVersion = ConfigLayoutOf(configVersion, bytes.Length);
+            int size = ConfigSizeForVersion(configVersion);
+            if (bytes.Length < size)
+            {
+                var padded = new byte[size];
+                Buffer.BlockCopy(bytes, 0, padded, 0, bytes.Length);
+                bytes = padded;
+            }
+            return DeserializeConfigLayout(configVersion, bytes);
+        }
+
+        private static DeviceConfigStructV3 DeserializeConfigLayout(int configVersion, byte[] bytes) => configVersion switch
+        {
+            WireView2ConfigLayout => ConvertConfigWireView2ToV3(BytesToStruct<DeviceConfigStructWireView2>(bytes)),
             0 => ConvertConfigV1ToV3(BytesToStruct<DeviceConfigStructV1>(bytes)),
             1 => ConvertConfigV2ToV3(BytesToStruct<DeviceConfigStructV2>(bytes)),
             _ => BytesToStruct<DeviceConfigStructV3>(bytes),
@@ -262,6 +293,7 @@ namespace WireView2.Device
         /// <summary>Encode a V3 struct to raw config bytes in the device's version layout.</summary>
         public static byte[] SerializeConfig(DeviceConfigStructV3 config, int configVersion) => configVersion switch
         {
+            WireView2ConfigLayout => StructToBytes(ConvertConfigV3ToWireView2(config)),
             0 => StructToBytes(ConvertConfigV3ToV1(config)),
             1 => StructToBytes(ConvertConfigV3ToV2(config)),
             _ => StructToBytes(config),
@@ -272,7 +304,12 @@ namespace WireView2.Device
             if (!Connected || _port == null) return;
 
             byte[] payload;
-            if (ConfigVersion == 0)
+            if (IsWireView2Family)
+            {
+                if (ConfigLayout != WireView2ConfigLayout) return;
+                payload = SerializeConfig(config, WireView2ConfigLayout);
+            }
+            else if (ConfigVersion == 0)
                 payload = StructToBytes(ConvertConfigV3ToV1(config));
             else if (ConfigVersion == 1)
                 payload = StructToBytes(ConvertConfigV3ToV2(config));
@@ -346,9 +383,11 @@ namespace WireView2.Device
             SendData(new[] { (byte)UsbCmd.CMD_NVM_CONFIG, (byte)0x55, (byte)0xAA, (byte)0x55, (byte)0xAA, (byte)cmd }, 0);
         }
 
+        /// <summary>Changes the device screen. The WireView II family has none: a
+        /// no-op there.</summary>
         public void ScreenCmd(SCREEN_CMD cmd)
         {
-            if (!Connected || _port == null) return;
+            if (!Connected || _port == null || IsWireView2Family) return;
             SendData(new[] { (byte)UsbCmd.CMD_SCREEN_CHANGE, (byte)cmd }, 0);
         }
 
@@ -383,7 +422,7 @@ namespace WireView2.Device
                 while (!ct.IsCancellationRequested)
                 {
                     long started = Environment.TickCount64;
-                    SensorStruct? sensors;
+                    DeviceData? sensors;
                     bool corrupt;
                     try
                     {
@@ -399,8 +438,7 @@ namespace WireView2.Device
                     if (sensors != null)
                     {
                         failures = 0;
-                        var d = MapSensorStruct(sensors.Value);
-                        DataUpdated?.Invoke(this, d);
+                        DataUpdated?.Invoke(this, sensors);
                     }
                     else
                     {
@@ -536,31 +574,38 @@ namespace WireView2.Device
             return BitConverter.ToString(buf).Replace("-", string.Empty);
         }
 
-        private SensorStruct? ReadSensorValues(out bool corrupt)
+        /// <summary>One sensor frame of either family, mapped; null when the read
+        /// failed or the frame was corrupt (<paramref name="corrupt"/>).</summary>
+        private DeviceData? ReadSensorValues(out bool corrupt)
         {
             corrupt = false;
             if (_port == null) return null;
 
-            byte[]? buf = SendCmd(UsbCmd.CMD_READ_SENSOR_VALUES, SensorStructSize);
+            bool wv2 = IsWireView2Family;
+            byte[]? buf = SendCmd(UsbCmd.CMD_READ_SENSOR_VALUES, wv2 ? SensorStructWireView2Size : SensorStructSize);
 
             if (buf == null) return null;
 
-            // The serial protocol has no framing/CRC, so a desynced read
-            // corrupts arbitrary fields for one poll (including the trailing
-            // fault masks). Real frames always carry zero padding bytes and a
-            // fan duty <= 100 - discard anything else; the next poll's input
-            // flush realigns the stream. Wire layout: fan duty at offset 10,
-            // pad1 at 11, pad2 five bytes from the end (before the two
-            // 16-bit fault masks).
-            if (buf.Length > 11 &&
-                (buf[10] > 100 || buf[11] != 0 || buf[buf.Length - 5] != 0))
+            if (FrameLooksCorrupt(buf))
             {
                 corrupt = true;
                 return null;
             }
 
-            return BytesToStruct<SensorStruct>(buf);
+            return wv2
+                ? MapSensorStructWireView2(BytesToStruct<SensorStructWireView2>(buf))
+                : MapSensorStruct(BytesToStruct<SensorStruct>(buf));
         }
+
+        /// <summary>The serial protocol has no framing/CRC, so a desynced read
+        /// corrupts arbitrary fields for one poll (including the trailing fault
+        /// masks). Real frames always carry zero padding bytes and a fan duty
+        /// &lt;= 100 - anything else is discarded; the next poll's input flush
+        /// realigns the stream. Both families put the fan duty at offset 10, a
+        /// padding byte at 11 and another five bytes from the end (before the two
+        /// 16-bit fault masks).</summary>
+        private static bool FrameLooksCorrupt(byte[] buf) =>
+            buf.Length > 11 && (buf[10] > 100 || buf[11] != 0 || buf[buf.Length - 5] != 0);
 
         private DeviceData MapSensorStruct(SensorStruct ss)
         {

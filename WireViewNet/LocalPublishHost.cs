@@ -228,7 +228,9 @@ namespace WireView2.Net
                 else continue;
 
                 if (raw is not { } r) return null;
-                return new ConfigSnapshot(md.Device.UniqueId, r.Version, r.Data);
+                // The device's version byte, as wireviewd's GET /config sends it: a
+                // reader tells the WireView II's config by its size (52 bytes).
+                return new ConfigSnapshot(md.Device.UniqueId, WireViewPro2Device.DeviceConfigVersionOf(r.Version), r.Data);
             }
             return null;
         }

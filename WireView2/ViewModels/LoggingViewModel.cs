@@ -245,6 +245,13 @@ public sealed partial class LoggingViewModel : ViewModelBase, IDisposable
             StatusText = "Not connected.";
             return;
         }
+        // Upstream 1.0.8 offers no device log for the WireView II family; its
+        // log format is not known, so its flash is not read here.
+        if (_connector.Device is { } dev && WireViewEditions.IsWireView2Family(dev.Edition))
+        {
+            StatusText = $"Reading the device log is not supported on the {dev.DeviceName}.";
+            return;
+        }
 
         Cancel();
         _cts = new CancellationTokenSource();

@@ -223,11 +223,32 @@ public sealed partial class DeviceViewModel : ViewModelBase, IDisposable
         private set
         {
             if (Set(ref _deviceEdition, value))
+            {
                 OnPropertyChanged(nameof(IsNoctuaEdition));
+                OnPropertyChanged(nameof(IsWireView2Device));
+                OnPropertyChanged(nameof(IsFanSupported));
+                OnPropertyChanged(nameof(IsDisplaySupported));
+                OnPropertyChanged(nameof(IsDeviceLoggingSupported));
+                OnPropertyChanged(nameof(DisplaySettingsHeader));
+                OnPropertyChanged(nameof(IsLegacyThemeSelectionVisible));
+            }
         }
     }
 
     public bool IsNoctuaEdition => DeviceEdition == WireViewEdition.Pro2Noctua;
+
+    /// <summary>A WireView II or its Phanteks Edition. As upstream 1.0.8 does, the
+    /// Device page then hides what that family has not: the fan, the display
+    /// (screen, backlight, display settings and alarms, themes) and the device
+    /// log.</summary>
+    public bool IsWireView2Device => WireViewEditions.IsWireView2Family(DeviceEdition);
+    public bool IsFanSupported => !IsWireView2Device;
+    public bool IsDisplaySupported => !IsWireView2Device;
+    public bool IsDeviceLoggingSupported => !IsWireView2Device;
+
+    /// <summary>The section holding the averaging setting: on the WireView II it
+    /// is the only one of the display settings.</summary>
+    public string DisplaySettingsHeader => IsDisplaySupported ? "Display Settings" : "Measurement";
 
     public string? DeviceBuildString
     {
@@ -315,7 +336,7 @@ public sealed partial class DeviceViewModel : ViewModelBase, IDisposable
         private set => Set(ref _isUiV2Supported, value);
     }
 
-    public bool IsLegacyThemeSelectionVisible => !IsUiV2Supported;
+    public bool IsLegacyThemeSelectionVisible => !IsUiV2Supported && IsDisplaySupported;
     public bool IsThemePresetSelectionVisible => IsUiV2Supported;
 
     public string FriendlyName
@@ -885,6 +906,7 @@ public sealed partial class DeviceViewModel : ViewModelBase, IDisposable
     // (401/403), and unreachable.
     private async Task<CommandResult> DeviceScreenCmdAsync(WireViewPro2Device.SCREEN_CMD cmd)
     {
+        if (IsWireView2Device) return CommandResult.Success; // no screen to change
         if (_device is WireViewPro2Device pro2) { pro2.ScreenCmd(cmd); return CommandResult.Success; }
         if (_device is HwmonDevice { DaemonAvailable: true } hwmon) return CommandResult.FromDaemon(hwmon.ScreenCmd(cmd));
         if (_device is NetworkDevice nd) return await nd.SendCommandAsync(WireViewCommand.Screen(nd.UniqueId, (int)cmd));
@@ -899,15 +921,21 @@ public sealed partial class DeviceViewModel : ViewModelBase, IDisposable
         return new CommandResult(CommandOutcome.HttpError);
     }
 
-    /// <summary>The device config as stored, with its layout version (0 = V1,
-    /// 1 = V2, 2 = V3), or null when it cannot be read.</summary>
+    /// <summary>The device config as stored, with its layout key (0 = V1, 1 = V2,
+    /// 2 = V3, WireViewPro2Device.WireView2ConfigLayout = the WireView II's), or
+    /// null when it cannot be read.</summary>
     private (int Version, byte[] Data)? DeviceReadConfigRaw()
     {
         if (_device is WireViewPro2Device pro2)
-            return pro2.ReadConfigRaw() is { } b ? (pro2.ConfigVersion, b) : null;
+            return pro2.ReadConfigRaw() is { } b ? (pro2.ConfigLayout, b) : null;
         if (_device is HwmonDevice { DaemonAvailable: true } hwmon) return hwmon.ReadConfigRaw();
-        if (_device is NetworkDevice nd)
-            return nd.ReadConfigRaw() is { } r ? (r.version, r.data) : null;
+        if (_device is NetworkDevice nd && nd.ReadConfigRaw() is { } r)
+        {
+            // A publisher sends the version byte; the edition, or failing that the
+            // size, tells the WireView II's config from the Pro II's version 0.
+            int layout = WireViewPro2Device.ConfigLayoutOf(nd.Edition, r.version);
+            return (WireViewPro2Device.ConfigLayoutOf(layout, r.data.Length), r.data);
+        }
         return null;
     }
 
@@ -916,7 +944,8 @@ public sealed partial class DeviceViewModel : ViewModelBase, IDisposable
         if (_device is WireViewPro2Device pro2) { pro2.WriteConfigRaw(bytes); return CommandResult.Success; }
         if (_device is HwmonDevice { DaemonAvailable: true } hwmon) return CommandResult.FromDaemon(hwmon.WriteConfigRaw(version, bytes));
         if (_device is NetworkDevice nd)
-            return await nd.SendCommandAsync(WireViewCommand.WriteConfig(nd.UniqueId, version, bytes));
+            return await nd.SendCommandAsync(WireViewCommand.WriteConfig(nd.UniqueId,
+                WireViewPro2Device.DeviceConfigVersionOf(version), bytes));
         return new CommandResult(CommandOutcome.HttpError);
     }
 
@@ -1161,8 +1190,8 @@ public sealed partial class DeviceViewModel : ViewModelBase, IDisposable
             var cfg = WireViewPro2Device.DeserializeConfig(r.Version, r.Data);
 
             int configVersion = r.Version;
-            IsAveragingSupported = configVersion >= 1;
-            IsUiV2Supported = configVersion >= 2;
+            IsAveragingSupported = WireViewPro2Device.LayoutHasAveraging(configVersion);
+            IsUiV2Supported = WireViewPro2Device.LayoutHasUiV2(configVersion);
             UpdateAveragingOptions(cfg.Average);
             OnPropertyChanged(nameof(IsLegacyThemeSelectionVisible));
             OnPropertyChanged(nameof(IsThemePresetSelectionVisible));
@@ -1251,8 +1280,9 @@ public sealed partial class DeviceViewModel : ViewModelBase, IDisposable
 
     /// <summary>Upstream's condition, verbatim: <c>(_lastKnownDeviceFirmwareVersionNumber
     /// &gt;= 5) ? AllAveragingOptions : LegacyAveragingOptions</c>.</summary>
+    // The WireView II offers every window (upstream 1.0.8's AllAveragingOptions).
     private WireViewPro2Device.AVG[] BaseAveragingOptions =>
-        _lastKnownDeviceFirmwareVersionNumber >= ExtendedAveragingMinProFirmwareVersion
+        IsWireView2Device || _lastKnownDeviceFirmwareVersionNumber >= ExtendedAveragingMinProFirmwareVersion
             ? AllAveragingOptions
             : LegacyAveragingOptions;
 

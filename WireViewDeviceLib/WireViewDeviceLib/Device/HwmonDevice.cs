@@ -411,108 +411,54 @@ namespace WireView2.Device
             return SendDaemonCommand(WCMD_CLEAR_FAULTS, payload);
         }
 
-        public WireViewPro2Device.DeviceConfigStructV3? ReadConfig()
-        {
-            if (!DaemonAvailable || _configVersion < 0) return null;
+        /// <summary>Layout key of the device's config (see
+        /// <see cref="WireViewPro2Device.WireView2ConfigLayout"/>), -1 while unknown.</summary>
+        public int ConfigLayout => _configVersion < 0 ? -1 : WireViewPro2Device.ConfigLayoutOf(Edition, _configVersion);
 
-            int size;
-            if (_configVersion == 0)
-                size = Marshal.SizeOf<WireViewPro2Device.DeviceConfigStructV1>();
-            else if (_configVersion == 1)
-                size = Marshal.SizeOf<WireViewPro2Device.DeviceConfigStructV2>();
-            else if (_configVersion == 2)
-                size = Marshal.SizeOf<WireViewPro2Device.DeviceConfigStructV3>();
-            else
-                return null;
-
-            var payload = new byte[2];
-            payload[0] = (byte)(size & 0xFF);
-            payload[1] = (byte)((size >> 8) & 0xFF);
-
-            var (status, data) = SendDaemonRequest(WCMD_READ_CONFIG, payload);
-            if (status != RESP_OK || data == null || data.Length < 2) return null;
-
-            byte configVer = data[0];
-            byte[] configBytes = new byte[data.Length - 1];
-            Buffer.BlockCopy(data, 1, configBytes, 0, configBytes.Length);
-
-            if (configVer == 0)
-            {
-                var v1 = BytesToStruct<WireViewPro2Device.DeviceConfigStructV1>(configBytes);
-                return WireViewPro2Device.ConvertConfigV1ToV3(v1);
-            }
-            else if (configVer == 1)
-            {
-                var v2 = BytesToStruct<WireViewPro2Device.DeviceConfigStructV2>(configBytes);
-                return WireViewPro2Device.ConvertConfigV2ToV3(v2);
-            }
-            else if (configVer == 2)
-            {
-                return BytesToStruct<WireViewPro2Device.DeviceConfigStructV3>(configBytes);
-            }
-            else
-            {
-                return null;
-            }
-        }
+        public WireViewPro2Device.DeviceConfigStructV3? ReadConfig() =>
+            ReadConfigRaw() is { } raw ? WireViewPro2Device.DeserializeConfig(raw.Version, raw.Data) : null;
 
         /// <summary>The device config exactly as wireviewd read it, with its layout
-        /// version, including bytes this app does not model.</summary>
+        /// key, including bytes this app does not model.</summary>
         public (int Version, byte[] Data)? ReadConfigRaw()
         {
-            if (!DaemonAvailable || _configVersion < 0 || _configVersion > 2) return null;
-            int size = WireViewPro2Device.ConfigSizeForVersion(_configVersion);
+            if (!DaemonAvailable) return null;
+            int layout = ConfigLayout;
+            if (layout is < 0 or > 2 && layout != WireViewPro2Device.WireView2ConfigLayout) return null;
+            int size = WireViewPro2Device.ConfigSizeForVersion(layout);
             var payload = new byte[] { (byte)(size & 0xFF), (byte)((size >> 8) & 0xFF) };
             var (status, data) = SendDaemonRequest(WCMD_READ_CONFIG, payload);
             if (status != RESP_OK || data == null || data.Length < 2) return null;
-            return (data[0], data.AsSpan(1).ToArray());
+            return (WireViewPro2Device.ConfigLayoutOf(Edition, data[0]), data.AsSpan(1).ToArray());
         }
 
         public DaemonResult WriteConfig(WireViewPro2Device.DeviceConfigStructV3 config)
         {
             if (!DaemonAvailable || _configVersion < 0) return DaemonResult.Unavailable;
-
-            byte[] configBytes;
-            if (_configVersion == 0)
-            {
-                var v1 = WireViewPro2Device.ConvertConfigV3ToV1(config);
-                configBytes = StructToBytes(v1);
-            }
-            else if (_configVersion == 1)
-            {
-                var v2 = WireViewPro2Device.ConvertConfigV3ToV2(config);
-                configBytes = StructToBytes(v2);
-            }
-            else if (_configVersion == 2)
-            {
-                configBytes = StructToBytes(config);
-            }
-            else
-            {
-                return DaemonResult.Error;
-            }
-
-            var payload = new byte[1 + configBytes.Length];
-            payload[0] = (byte)_configVersion;
-            Buffer.BlockCopy(configBytes, 0, payload, 1, configBytes.Length);
-
-            return SendDaemonCommand(WCMD_WRITE_CONFIG, payload);
+            int layout = ConfigLayout;
+            if (layout is < 0 or > 2 && layout != WireViewPro2Device.WireView2ConfigLayout) return DaemonResult.Error;
+            return WriteConfigRaw(layout, WireViewPro2Device.SerializeConfig(config, layout));
         }
 
-        /// <summary>Write already-serialized config bytes (relayed from the network).</summary>
+        /// <summary>Write already-serialized config bytes (relayed from the network).
+        /// <paramref name="version"/> is a layout key or a config version byte.</summary>
         public DaemonResult WriteConfigRaw(int version, byte[] configBytes)
         {
             if (!DaemonAvailable) return DaemonResult.Unavailable;
             if (configBytes == null || configBytes.Length == 0) return DaemonResult.Error;
             var payload = new byte[1 + configBytes.Length];
-            payload[0] = (byte)version;
+            payload[0] = (byte)WireViewPro2Device.DeviceConfigVersionOf(version);
             Buffer.BlockCopy(configBytes, 0, payload, 1, configBytes.Length);
             return SendDaemonCommand(WCMD_WRITE_CONFIG, payload);
         }
 
+        /// <summary>Changes the device screen. The WireView II family has none
+        /// (wireviewd refuses the command): nothing is sent, and the result is Ok,
+        /// since there is no screen to be out of step.</summary>
         public DaemonResult ScreenCmd(WireViewPro2Device.SCREEN_CMD cmd)
         {
             if (!DaemonAvailable) return DaemonResult.Unavailable;
+            if (WireViewEditions.IsWireView2Family(Edition)) return DaemonResult.Ok;
             return SendDaemonCommand(WCMD_SCREEN_CMD, new[] { (byte)cmd });
         }
 

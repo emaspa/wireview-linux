@@ -13,4 +13,8 @@
     <PackageReference Include="System.IO.Ports" Version="10.0.2" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="WireViewDeviceLib.Tests" />
+  </ItemGroup>
+
 </Project>

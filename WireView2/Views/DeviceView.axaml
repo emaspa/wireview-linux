@@ -76,7 +76,8 @@
             </Border>
 
             <!-- Screen Navigation -->
-            <Border Background="{DynamicResource OverlayPanelBrush}" CornerRadius="8" Padding="16">
+            <Border Background="{DynamicResource OverlayPanelBrush}" CornerRadius="8" Padding="16"
+                    IsVisible="{Binding IsDisplaySupported}">
                 <StackPanel Spacing="8">
                     <TextBlock Text="Device Screen" FontWeight="SemiBold" FontSize="16"/>
                     <StackPanel Orientation="Horizontal" Spacing="8">
@@ -134,16 +135,18 @@
                         <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto" RowSpacing="6">
                             <TextBlock Grid.Row="0" Grid.Column="0" Text="Friendly Name:" VerticalAlignment="Center"/>
                             <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding FriendlyName}" Width="200" HorizontalAlignment="Left"/>
-                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Backlight Duty (%):" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Backlight Duty (%):" VerticalAlignment="Center"
+                                       IsVisible="{Binding IsDisplaySupported}"/>
                             <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding BacklightDuty}"
-                                           Minimum="0" Maximum="100" Width="120" HorizontalAlignment="Left"/>
+                                           Minimum="0" Maximum="100" Width="120" HorizontalAlignment="Left"
+                                           IsVisible="{Binding IsDisplaySupported}"/>
                         </Grid>
                     </StackPanel>
 
                     <Separator/>
 
-                    <!-- Fan Settings -->
-                    <StackPanel Spacing="8">
+                    <!-- Fan Settings (not on the WireView II) -->
+                    <StackPanel Spacing="8" IsVisible="{Binding IsFanSupported}">
                         <TextBlock Text="Fan Settings" FontWeight="SemiBold" Opacity="0.7"/>
                         <Grid ColumnDefinitions="180,*,60" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="10">
                             <TextBlock Grid.Row="0" Grid.Column="0" Text="Fan Mode:" VerticalAlignment="Center"/>
@@ -175,35 +178,35 @@
                         </Grid>
                     </StackPanel>
 
-                    <Separator/>
+                    <Separator IsVisible="{Binding IsFanSupported}"/>
 
                     <!-- Display Settings -->
                     <StackPanel Spacing="8">
-                        <TextBlock Text="Display Settings" FontWeight="SemiBold" Opacity="0.7"/>
+                        <TextBlock Text="{Binding DisplaySettingsHeader}" FontWeight="SemiBold" Opacity="0.7"/>
                         <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
-                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Current Scale:" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Current Scale:" VerticalAlignment="Center" IsVisible="{Binding IsDisplaySupported}"/>
                             <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding CurrentScales}"
-                                      SelectedItem="{Binding UiCurrentScale}" Width="160"/>
-                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Power Scale:" VerticalAlignment="Center"/>
+                                      SelectedItem="{Binding UiCurrentScale}" Width="160" IsVisible="{Binding IsDisplaySupported}"/>
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Power Scale:" VerticalAlignment="Center" IsVisible="{Binding IsDisplaySupported}"/>
                             <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding PowerScales}"
-                                      SelectedItem="{Binding UiPowerScale}" Width="160"/>
+                                      SelectedItem="{Binding UiPowerScale}" Width="160" IsVisible="{Binding IsDisplaySupported}"/>
                             <TextBlock Grid.Row="2" Grid.Column="0" Text="Theme:" VerticalAlignment="Center"
                                        IsVisible="{Binding IsLegacyThemeSelectionVisible}"/>
                             <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding Themes}"
                                       SelectedItem="{Binding UiTheme}" Width="160"
                                       IsVisible="{Binding IsLegacyThemeSelectionVisible}"/>
-                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Display Rotation:" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Display Rotation:" VerticalAlignment="Center" IsVisible="{Binding IsDisplaySupported}"/>
                             <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding DisplayRotations}"
-                                      SelectedItem="{Binding UiRotation}" Width="160"/>
-                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Timeout Mode:" VerticalAlignment="Center"/>
+                                      SelectedItem="{Binding UiRotation}" Width="160" IsVisible="{Binding IsDisplaySupported}"/>
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Timeout Mode:" VerticalAlignment="Center" IsVisible="{Binding IsDisplaySupported}"/>
                             <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding TimeoutModes}"
-                                      SelectedItem="{Binding UiTimeoutMode}" Width="160"/>
-                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Cycle Time (s):" VerticalAlignment="Center"/>
+                                      SelectedItem="{Binding UiTimeoutMode}" Width="160" IsVisible="{Binding IsDisplaySupported}"/>
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Cycle Time (s):" VerticalAlignment="Center" IsVisible="{Binding IsDisplaySupported}"/>
                             <NumericUpDown Grid.Row="5" Grid.Column="1" Value="{Binding UiCycleTimeSeconds}"
-                                           Minimum="1" Maximum="60" Width="120" HorizontalAlignment="Left"/>
-                            <TextBlock Grid.Row="6" Grid.Column="0" Text="Timeout (s):" VerticalAlignment="Center"/>
+                                           Minimum="1" Maximum="60" Width="120" HorizontalAlignment="Left" IsVisible="{Binding IsDisplaySupported}"/>
+                            <TextBlock Grid.Row="6" Grid.Column="0" Text="Timeout (s):" VerticalAlignment="Center" IsVisible="{Binding IsDisplaySupported}"/>
                             <NumericUpDown Grid.Row="6" Grid.Column="1" Value="{Binding UiTimeoutSeconds}"
-                                           Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"/>
+                                           Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left" IsVisible="{Binding IsDisplaySupported}"/>
                             <TextBlock Grid.Row="7" Grid.Column="0" Text="Averaging:" VerticalAlignment="Center"/>
                             <ComboBox Grid.Row="7" Grid.Column="1" ItemsSource="{Binding AveragingOptions}"
                                       SelectedItem="{Binding Averaging}" Width="160"
@@ -326,7 +329,8 @@
                         <!-- Fault matrix header -->
                         <Grid ColumnDefinitions="180,80,80,80,80" RowDefinitions="Auto" Margin="0,4,0,0">
                             <TextBlock Grid.Column="0" Text="" />
-                            <TextBlock Grid.Column="1" Text="Display" FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Text="Display" FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Center"
+                                       IsVisible="{Binding IsDisplaySupported}"/>
                             <TextBlock Grid.Column="2" Text="Buzzer" FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Center"/>
                             <TextBlock Grid.Column="3" Text="Soft Off" FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Center"/>
                             <TextBlock Grid.Column="4" Text="Hard Off" FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Center"/>
@@ -335,7 +339,7 @@
                         <!-- OTP (Temperature) -->
                         <Grid ColumnDefinitions="180,80,80,80,80" RowDefinitions="Auto">
                             <TextBlock Grid.Column="0" Text="Over-Temp (OTP)" VerticalAlignment="Center"/>
-                            <CheckBox Grid.Column="1" IsChecked="{Binding DisplayOtpTs}" HorizontalAlignment="Center"/>
+                            <CheckBox Grid.Column="1" IsChecked="{Binding DisplayOtpTs}" HorizontalAlignment="Center" IsVisible="{Binding IsDisplaySupported}"/>
                             <CheckBox Grid.Column="2" IsChecked="{Binding BuzzerOtpTs}" HorizontalAlignment="Center"/>
                             <CheckBox Grid.Column="3" IsChecked="{Binding SoftPowerOtpTs}" HorizontalAlignment="Center"/>
                             <CheckBox Grid.Column="4" IsChecked="{Binding HardPowerOtpTs}" HorizontalAlignment="Center"/>
@@ -344,7 +348,7 @@
                         <!-- OCP -->
                         <Grid ColumnDefinitions="180,80,80,80,80" RowDefinitions="Auto">
                             <TextBlock Grid.Column="0" Text="Over-Current (OCP)" VerticalAlignment="Center"/>
-                            <CheckBox Grid.Column="1" IsChecked="{Binding DisplayOcp}" HorizontalAlignment="Center"/>
+                            <CheckBox Grid.Column="1" IsChecked="{Binding DisplayOcp}" HorizontalAlignment="Center" IsVisible="{Binding IsDisplaySupported}"/>
                             <CheckBox Grid.Column="2" IsChecked="{Binding BuzzerOcp}" HorizontalAlignment="Center"/>
                             <CheckBox Grid.Column="3" IsChecked="{Binding SoftPowerOcp}" HorizontalAlignment="Center"/>
                             <CheckBox Grid.Column="4" IsChecked="{Binding HardPowerOcp}" HorizontalAlignment="Center"/>
@@ -353,7 +357,7 @@
                         <!-- Wire OCP -->
                         <Grid ColumnDefinitions="180,80,80,80,80" RowDefinitions="Auto">
                             <TextBlock Grid.Column="0" Text="Wire Over-Current" VerticalAlignment="Center"/>
-                            <CheckBox Grid.Column="1" IsChecked="{Binding DisplayWireOcp}" HorizontalAlignment="Center"/>
+                            <CheckBox Grid.Column="1" IsChecked="{Binding DisplayWireOcp}" HorizontalAlignment="Center" IsVisible="{Binding IsDisplaySupported}"/>
                             <CheckBox Grid.Column="2" IsChecked="{Binding BuzzerWireOcp}" HorizontalAlignment="Center"/>
                             <CheckBox Grid.Column="3" IsChecked="{Binding SoftPowerWireOcp}" HorizontalAlignment="Center"/>
                             <CheckBox Grid.Column="4" IsChecked="{Binding HardPowerWireOcp}" HorizontalAlignment="Center"/>
@@ -362,7 +366,7 @@
                         <!-- OPP -->
                         <Grid ColumnDefinitions="180,80,80,80,80" RowDefinitions="Auto">
                             <TextBlock Grid.Column="0" Text="Over-Power (OPP)" VerticalAlignment="Center"/>
-                            <CheckBox Grid.Column="1" IsChecked="{Binding DisplayOpp}" HorizontalAlignment="Center"/>
+                            <CheckBox Grid.Column="1" IsChecked="{Binding DisplayOpp}" HorizontalAlignment="Center" IsVisible="{Binding IsDisplaySupported}"/>
                             <CheckBox Grid.Column="2" IsChecked="{Binding BuzzerOpp}" HorizontalAlignment="Center"/>
                             <CheckBox Grid.Column="3" IsChecked="{Binding SoftPowerOpp}" HorizontalAlignment="Center"/>
                             <CheckBox Grid.Column="4" IsChecked="{Binding HardPowerOpp}" HorizontalAlignment="Center"/>
@@ -371,7 +375,7 @@
                         <!-- Current Imbalance -->
                         <Grid ColumnDefinitions="180,80,80,80,80" RowDefinitions="Auto">
                             <TextBlock Grid.Column="0" Text="Current Imbalance" VerticalAlignment="Center"/>
-                            <CheckBox Grid.Column="1" IsChecked="{Binding DisplayCurrentImbalance}" HorizontalAlignment="Center"/>
+                            <CheckBox Grid.Column="1" IsChecked="{Binding DisplayCurrentImbalance}" HorizontalAlignment="Center" IsVisible="{Binding IsDisplaySupported}"/>
                             <CheckBox Grid.Column="2" IsChecked="{Binding BuzzerCurrentImbalance}" HorizontalAlignment="Center"/>
                             <CheckBox Grid.Column="3" IsChecked="{Binding SoftPowerCurrentImbalance}" HorizontalAlignment="Center"/>
                             <CheckBox Grid.Column="4" IsChecked="{Binding HardPowerCurrentImbalance}" HorizontalAlignment="Center"/>
@@ -407,9 +411,11 @@
                             <TextBlock Grid.Row="6" Grid.Column="0" Text="Shutdown Wait Time (s):" VerticalAlignment="Center"/>
                             <NumericUpDown Grid.Row="6" Grid.Column="1" Value="{Binding ShutdownWaitTimeSeconds}"
                                            Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"/>
-                            <TextBlock Grid.Row="7" Grid.Column="0" Text="Logging Interval (s):" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="7" Grid.Column="0" Text="Logging Interval (s):" VerticalAlignment="Center"
+                                       IsVisible="{Binding IsDeviceLoggingSupported}"/>
                             <NumericUpDown Grid.Row="7" Grid.Column="1" Value="{Binding LoggingIntervalSeconds}"
-                                           Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"/>
+                                           Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"
+                                           IsVisible="{Binding IsDeviceLoggingSupported}"/>
                         </Grid>
                     </StackPanel>
 

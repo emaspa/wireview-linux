@@ -6,6 +6,17 @@ Unofficial Linux port of the [Thermal Grizzly WireView Pro II](https://www.therm
 
 The app follows the connected device's look ([Noctua Edition](docs/screenshot-app-noctua.png)). WireView Mini's control panel: [first screen](docs/screenshot-mini.png), [every card open](docs/screenshot-mini-full.png).
 
+## Supported devices
+
+| Product id | Device |
+|---|---|
+| `EF05` | WireView Pro II |
+| `EF06` | WireView Pro II Noctua Edition |
+| `EF07` | WireView II |
+| `EF08` | [WireView II Phanteks Edition](https://www.thermal-grizzly.com/en/wireview-ii-phanteks-edition/s-tg-wv-2-ph) |
+
+The WireView II and its Phanteks Edition have no screen, no fan settings and no device log here, as in Thermal Grizzly's own client: the Device page shows their name, fault alarms (buzzer, soft and hard power off), thresholds and averaging. No WireView II unit was available for testing; the support follows Thermal Grizzly's WireView software 1.0.8. Over hwmon they need wireview-hwmon 2.0.0 or later. There is no WireView II firmware image in this app, and the bundled Pro II image is never offered to these devices.
+
 ## Features
 
 - **Real-time monitoring**: voltage, current and power on all 6 pins, live charts and custom charts (any series, per-series colors, manual or auto Y scaling)
