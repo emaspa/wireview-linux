@@ -22,7 +22,7 @@
 # release ("wireview-linux (<version>~resolute1) resolute; ..."). The build
 # copy rewrites only that header to "wireview-linux (<version>) unstable;".
 #
-# Requires: dotnet (8.0+ SDK), docker (packaging/build-mini.sh, and
+# Requires: dotnet (10.0+ SDK), docker (packaging/build-mini.sh, and
 #           dpkg-buildpackage unless DEB_BUILDER=host with debhelper).
 # Usage:    packaging/build-deb.sh [version] [output-dir]
 # Env:      DEB_BUILDER=docker|host   where dpkg-buildpackage runs (default docker)
