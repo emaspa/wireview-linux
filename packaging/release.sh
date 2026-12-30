@@ -313,7 +313,7 @@ done
 cp "$WT/aur/PKGBUILD" "$WT/aur/wireview-linux.desktop" "$WT/aur/wireview-linux.png" "$STAGE/aur/"
 sed -i -E "s/sha256sums=\('[0-9a-f]{64}'/sha256sums=('$TAR_SHA'/" "$STAGE/aur/PKGBUILD"
 cp "$OUT/$TARBALL" "$STAGE/aur/wireview-linux-bin-$VERSION-1.tar.gz"
-run_check archlinux:latest "set -e; pacman -Sy --noconfirm --needed base-devel glibc gcc-libs zlib fontconfig freetype2 libx11 xorg-server-xvfb xorg-xauth > /tmp/pacman.log 2>&1 || { tail -20 /tmp/pacman.log; exit 1; }
+run_check archlinux:latest "set -e; pacman -Sy --noconfirm --needed base-devel glibc libgcc libstdc++ zlib fontconfig freetype2 libx11 xorg-server-xvfb xorg-xauth > /tmp/pacman.log 2>&1 || { tail -20 /tmp/pacman.log; exit 1; }
     useradd -m builder; cp -r /aur /home/builder/aur; chown -R builder /home/builder/aur
     su builder -c 'cd ~/aur && makepkg -f --noconfirm > /tmp/makepkg.log 2>&1 && makepkg --printsrcinfo > .SRCINFO' || { tail -20 /tmp/makepkg.log; exit 1; }
     cp /home/builder/aur/.SRCINFO /aurout/.SRCINFO
