@@ -1,3 +1,12 @@
+wireview-linux (1.6.0.1~resolute1) resolute; urgency=medium
+
+  * The tray icons report a valid status to the desktop. They sent their tooltip
+    text as the status, and with the live power icon some desktops logged a
+    warning every second. Fixed by the update to Avalonia 12.2.1. Thanks to
+    @LucaNerlich (#7).
+
+ -- Emanuele Sparvoli <sparvoli@gmail.com>  Wed, 30 Dec 2026 11:02:38 +0000
+
 wireview-linux (1.6.0.0~resolute1) resolute; urgency=medium
 
   * The WireView II and the WireView II Phanteks Edition are supported, over

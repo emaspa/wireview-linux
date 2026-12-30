@@ -43,6 +43,11 @@
   </screenshots>
 
   <releases>
+    <release version="1.6.0.1" date="2026-12-30">
+      <description>
+        <p>The tray icons report a valid status to the desktop. With the live power icon, some desktops logged a warning every second.</p>
+      </description>
+    </release>
     <release version="1.6.0.0" date="2026-12-17">
       <description>
         <p>The WireView II and the WireView II Phanteks Edition are supported. The Device page shows only the settings they have, and the Phanteks Edition, which has no fan, shows no fan duty.</p>

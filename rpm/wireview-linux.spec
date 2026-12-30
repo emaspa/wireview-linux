@@ -10,7 +10,7 @@
 %{!?_udevrulesdir: %global _udevrulesdir %{_prefix}/lib/udev/rules.d}
 
 Name:           wireview-linux
-Version:        1.6.0.0
+Version:        1.6.0.1
 Release:        1%{?dist}
 Summary:        Unofficial Linux GUI for the Thermal Grizzly WireView Pro II
 
@@ -99,6 +99,12 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 update-desktop-database &>/dev/null || :
 
 %changelog
+* Wed Dec 30 2026 Emanuele Sparvoli <sparvoli@gmail.com> - 1.6.0.1-1
+- The tray icons report a valid status to the desktop. They sent their tooltip
+  text as the status, and with the live power icon some desktops logged a
+  warning every second. Fixed by the update to Avalonia 12.2.1. Thanks to
+  @LucaNerlich (#7).
+
 * Thu Dec 17 2026 Emanuele Sparvoli <sparvoli@gmail.com> - 1.6.0.0-1
 - The WireView II and the WireView II Phanteks Edition are supported, over
   direct serial and through wireview-hwmon 2.0.1. They have their own sensor
