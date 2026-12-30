@@ -111,8 +111,8 @@ wireview-linux/
 
 ## Tech stack
 
-- **.NET 8.0** - Runtime and build system
-- **Avalonia UI 12.0** - Cross-platform MVVM UI framework
+- **.NET 8.0** - Runtime target (build with the .NET 10 SDK)
+- **Avalonia UI 12.2** - Cross-platform MVVM UI framework
 - **CommunityToolkit.Mvvm 8.4** - MVVM source generators
 - **Custom chart controls** - Lightweight line/gauge/bar charts drawn directly with Avalonia (no charting dependency)
 - **System.IO.Ports** - Serial communication with the device

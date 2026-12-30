@@ -158,7 +158,8 @@ Keep `wireview-mini`, `libSystem.IO.Ports.Native.so`, `TG-WV-PRO2-FW.hex` and `e
 
 ## Build from source
 
-Requires [.NET 8.0 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) or later.
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) or later
+to build. The app still targets .NET 8.
 
 ```bash
 git clone https://github.com/emaspa/wireview-linux.git
