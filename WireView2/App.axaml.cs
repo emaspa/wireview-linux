@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Logging;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -24,6 +25,8 @@ namespace WireView2;
 public class App : Application
 {
     private IClassicDesktopStyleApplicationLifetime? _desktop;
+    // Avalonia shows a tray icon only while it is in the application's collection.
+    private readonly TrayIcons _trayIcons = new();
     private TrayIcon? _bearTrayIcon;
     private TrayIcon? _powerTrayIcon;
     private NativeMenuItem? _autoStartMenuItem;
@@ -103,7 +106,8 @@ public class App : Application
             // Before the tray starts the device manager: the probe for
             // wireview-mini must be in place before the first serial probe.
             WireViewDiscoveryService.Shared.Start();
-            Dispatcher.UIThread.UnhandledException += OnUiThreadUnhandledException;
+            Logger.Sink = new TrayFailureSink(Logger.Sink, OnTrayIconFailed);
+            TrayIcon.SetIcons(this, _trayIcons);
             InitializeTray(desktop);
             AppSettings.Saved += OnSettingsSaved;
             WireViewPublishService.Shared.Start();
@@ -116,24 +120,22 @@ public class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    // Avalonia registers each tray icon on D-Bus from an async void method, so a
-    // refused registration (a sandbox that may not own the StatusNotifierItem
-    // name, #6) would otherwise take the whole app down. Run without that tray
-    // icon instead, and show the window once, since with no tray icon it is the
-    // only way into the app.
+    // The desktop refused a tray icon (a sandbox that may not own the
+    // StatusNotifierItem name, #6). Run without it, and show the window once,
+    // since with no tray icon it is the only way into the app.
     private bool _trayFailed;
 
-    private void OnUiThreadUnhandledException(object? sender, DispatcherUnhandledExceptionEventArgs e)
+    private void OnTrayIconFailed(Exception error)
     {
-        if (e.Exception.StackTrace?.Contains("Avalonia.FreeDesktop.DBusTrayIconImpl", StringComparison.Ordinal) != true)
-            return;
-        e.Handled = true;
-        string message = $"Tray icon registration failed, running without it: {e.Exception.GetType().Name}: {e.Exception.Message}";
+        string message = $"Tray icon registration failed, running without it: {error.GetType().Name}: {error.Message}";
         Console.Error.WriteLine(message);
         WireView2.Net.FileLog.Warn(message);
-        if (_trayFailed || _desktop == null) return;
-        _trayFailed = true;
-        ShowMainWindow(_desktop);
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_trayFailed || _desktop == null) return;
+            _trayFailed = true;
+            ShowMainWindow(_desktop);
+        });
     }
 
     private void OnSettingsSaved(object? sender, EventArgs e)
@@ -256,6 +258,7 @@ public class App : Application
         menu.Items.Add(exitItem);
         _bearTrayIcon.Menu = menu;
         _bearTrayIcon.Clicked += (_, _) => ShowMainWindow(desktop);
+        _trayIcons.Add(_bearTrayIcon);
 
         // Right-click dropdown on the power icon listing every live hwmon value.
         // Populated only just before the menu is shown: refreshing the items on
@@ -317,7 +320,7 @@ public class App : Application
         var local = on ? LocalTrayDevices() : new List<ManagedDevice>();
         foreach (var id in _devicePowerIcons.Keys.Where(id => local.All(d => d.Id != id)).ToList())
         {
-            _devicePowerIcons[id].Icon.Dispose();
+            RemoveTrayIcon(_devicePowerIcons[id].Icon);
             _devicePowerIcons.Remove(id);
         }
         foreach (var md in local)
@@ -331,6 +334,7 @@ public class App : Application
                 icon.Clicked += (_, _) => ShowTrayDevice(id);
                 entry = new DevicePowerIcon(icon, values);
                 _devicePowerIcons[id] = entry;
+                _trayIcons.Add(icon);
             }
             entry.Last = md.Latest ?? entry.Last;
             entry.Label = TrayLabel(md);
@@ -523,7 +527,7 @@ public class App : Application
         }
         else if (_powerTrayIcon != null)
         {
-            _powerTrayIcon.Dispose();
+            RemoveTrayIcon(_powerTrayIcon);
             _powerTrayIcon = null;
         }
 
@@ -559,6 +563,13 @@ public class App : Application
         icon.Clicked += (_, _) => ShowMainWindow(desktop);
         icon.Menu = _selectedValues?.Menu;
         _powerTrayIcon = icon;
+        _trayIcons.Add(icon);
+    }
+
+    private void RemoveTrayIcon(TrayIcon icon)
+    {
+        _trayIcons.Remove(icon);
+        icon.Dispose();
     }
 
     // Refresh the right-click "values" dropdowns with the latest hwmon readings:
